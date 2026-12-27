@@ -83,6 +83,7 @@ jobs:
 
       - name: Install device tree
         run: |
+          mkdir -p "$GITHUB_WORKSPACE/twrp/device/onn"
           rm -rf "$GITHUB_WORKSPACE/twrp/device/onn/mid7021_mq"
           cp -a "$GITHUB_WORKSPACE/device-tree" "$GITHUB_WORKSPACE/twrp/device/onn/mid7021_mq"
           rm -rf "$GITHUB_WORKSPACE/twrp/device/onn/mid7021_mq/.git"
