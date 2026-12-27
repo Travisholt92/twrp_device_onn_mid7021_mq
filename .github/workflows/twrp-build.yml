@@ -53,9 +53,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             bc bison build-essential curl flex g++-multilib git gnupg \
-            gcc-multilib glibc-common imagemagick lib32ncurses-dev \
+            gcc-multilib imagemagick lib32ncurses-dev \
             lib32z1-dev libasound2-dev libgl1-mesa-dev liblz4-tool \
-            libncurses5-dev libssl-dev libxml2-utils linux-headers-generic \
+            libncurses-dev libssl-dev libxml2-utils linux-headers-generic \
             lzop pngcrush python3 rsync unzip wget xz-utils zlib1g-dev \
             openjdk-11-jdk-headless
           sudo ln -sf /usr/bin/python3 /usr/bin/python || true
