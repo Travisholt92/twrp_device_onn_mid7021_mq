@@ -26,3 +26,12 @@ PRODUCT_BUILD_PROP_OVERRIDES += \
     PRIVATE_BUILD_DESC="vnd_mid7021_mq_32-user 14 UP1A.231005.007 mp1V1778 release-keys"
 
 BUILD_FINGERPRINT := onn/100135924/mid7021_mq:14/UP1A.231005.007/hkh20260408:user/release-keys
+
+# Time Zone data for recovery
+PRODUCT_COPY_FILES += \
+    system/timezone/output_data/iana/tzdata:recovery/root/system/usr/share/zoneinfo/tzdata
+
+# Properties for decryption
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.hardware.keystore=mt6765 \
+    ro.build.system_root_image=true
