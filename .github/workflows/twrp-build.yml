@@ -53,12 +53,29 @@ jobs:
             df -h "$GITHUB_WORKSPACE"
           fi
 
+      # The package mirror sometimes stalls without an error and apt then waits
+      # for a very long time. So stop it after a few minutes and try again.
       - name: Install host packages
+        timeout-minutes: 20
         run: |
-          sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-            bc bison ccache flex g++-multilib gcc-multilib lib32ncurses-dev lib32z1-dev \
+          packages=(
+            bc bison ccache flex g++-multilib gcc-multilib lib32ncurses-dev lib32z1-dev
             libncurses-dev libssl-dev libxml2-utils rsync unzip xsltproc zip zlib1g-dev
+          )
+          apt() {
+            sudo DEBIAN_FRONTEND=noninteractive timeout -k 10 "$1" apt-get -q \
+              -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 "${@:2}"
+          }
+          for try in 1 2 3 4; do
+            if apt 120 update && apt 180 install -y --no-install-recommends --download-only "${packages[@]}"; then
+              break
+            fi
+            if [ "$try" = 4 ]; then echo "::error::the package mirror does not answer"; exit 1; fi
+            echo "::warning::the package mirror stalled, try $try"
+            sleep 10
+          done
+          # Everything is downloaded, this part does not need the network.
+          apt 600 install -y --no-install-recommends "${packages[@]}"
           mkdir -p ~/bin
           curl -fsSL --retry 5 --retry-all-errors -o ~/bin/repo \
             https://storage.googleapis.com/git-repo-downloads/repo
