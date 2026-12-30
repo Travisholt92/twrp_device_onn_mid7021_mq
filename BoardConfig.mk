@@ -97,6 +97,7 @@ BOARD_RECOVERY_IMAGE_PREPARE = \
     rm -f $(TARGET_RECOVERY_ROOT_OUT)/init $(TARGET_RECOVERY_ROOT_OUT)/system/bin/magiskboot \
         $(TARGET_RECOVERY_ROOT_OUT)/ramdisk-files.txt $(TARGET_RECOVERY_ROOT_OUT)/ramdisk-files.sha256sum \
         $(TARGET_RECOVERY_ROOT_OUT)/system/bin/keystore_cli $(TARGET_RECOVERY_ROOT_OUT)/system/bin/keystore_cli_v2 && \
+    rm -f $(TARGET_RECOVERY_ROOT_OUT)/vendor/etc/vintf/manifest/android.hardware.boot@*.xml && \
     sed -i 's/^on late-init$$/on property:tee.done=*/' $(TARGET_RECOVERY_ROOT_OUT)/system/etc/init/keystore2.rc && \
     cp $(DEVICE_PATH)/prebuilt/first_stage_init $(TARGET_RECOVERY_ROOT_OUT)/init && \
     chmod 0755 $(TARGET_RECOVERY_ROOT_OUT)/init

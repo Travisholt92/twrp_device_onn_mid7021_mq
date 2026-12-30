@@ -13,6 +13,10 @@
 # Runs in its own mount namespace (see init.recovery.mt6765.rc).
 
 W=/tmp/tee
+MANIFEST=$W/ramdisk/vendor/etc/vintf/manifest.xml
+[ -z "$(getprop tee.done)$(getprop tee.failing)" ] || exit 0
+# keymaster opens its files relative to /.
+cd /
 SLOT=$(getprop ro.boot.slot_suffix)
 [ -n "$SLOT" ] || SLOT=_a
 
@@ -23,7 +27,15 @@ log() { echo "tee_start: $*" > /dev/kmsg; echo "$*" >> $W/log.txt; }
 
 fail() {
     log "failed: $*"
-    kill $PIDS 2>/dev/null
+    [ -z "$PIDS" ] || kill $PIDS 2>/dev/null
+    if [ -f $MANIFEST ]; then
+        # A declared service that does not exist would block keystore2, and with
+        # it TWRP. hwservicemanager forgets the manifest only with a restart.
+        rm -f $MANIFEST
+        setprop tee.failing 1
+        setprop ctl.restart hwservicemanager
+        sleep 1
+    fi
     setprop tee.done failed
     exit 1
 }
@@ -57,7 +69,9 @@ wait_for 20 test -b /dev/block/mapper/vendor$SLOT || fail "no vendor$SLOT"
 wait_for 5 test -b /dev/block/mapper/system$SLOT || fail "no system$SLOT"
 mount -t ext4 -o ro /dev/block/mapper/vendor$SLOT $W/vendor_a || fail "cannot mount vendor"
 mount -t ext4 -o ro /dev/block/mapper/system$SLOT $W/system || fail "cannot mount system"
-mount -t ext4 -o ro,noload /dev/block/by-name/persist $W/persist || fail "cannot mount persist"
+# TWRP mounts persist too, at any time. So use a copy of the whole partition.
+cat /dev/block/by-name/persist > $W/persist.img || fail "cannot read persist"
+mount -t ext4 -o loop,ro,noload $W/persist.img $W/persist || fail "cannot mount the copy of persist"
 
 V=$W/vendor_a
 KM=bin/hw/android.hardware.keymaster@4.1-service.trustonic
@@ -86,6 +100,7 @@ for f in ld-android libbase libc++ libcutils libgatekeeper libhardware libhidlba
 done
 cp -a $W/persist/mcRegistry/. $W/storage/
 umount $W/vendor_a $W/system $W/persist
+rm -f $W/persist.img
 
 [ -n "$RELEASE" ] && [ -n "$PATCH" ] && [ -n "$VPATCH" ] || fail "no version in build.prop"
 [ -s $W/storage/Store_0.tf ] || fail "no TEE storage"
@@ -97,6 +112,10 @@ resetprop ro.hardware.gatekeeper trustonic
 
 mount -o bind $W/vendor /vendor || fail "cannot bind /vendor"
 export LD_LIBRARY_PATH=/vendor/lib64:/vendor/lib64/hw:/system/lib64
+
+# hwservicemanager accepts only services that are declared.
+mkdir -p $W/ramdisk/vendor/etc/vintf
+cp /system/etc/tee/manifest.xml $MANIFEST || fail "cannot write the manifest"
 
 DRIVERS=
 for f in /vendor/app/mcRegistry/*.drbin; do DRIVERS="$DRIVERS -r $f"; done
@@ -111,11 +130,6 @@ PIDS="$PIDS $!"
 
 wait_for 15 registered android.hardware.keymaster@4.1::IKeymasterDevice/default || fail "keymaster did not start"
 wait_for 5 registered android.hardware.gatekeeper@1.0::IGatekeeper/default || log "gatekeeper did not start"
-
-# Only now declare the services. A declared service that does not exist would
-# block keystore2, and with it TWRP.
-mkdir -p $W/ramdisk/vendor/etc/vintf
-cp /system/etc/tee/manifest.xml $W/ramdisk/vendor/etc/vintf/manifest.xml || fail "cannot write the manifest"
 
 log "ready"
 setprop tee.done 1

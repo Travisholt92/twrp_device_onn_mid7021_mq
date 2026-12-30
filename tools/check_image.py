@@ -63,6 +63,8 @@ def main():
     for name in ("system/bin/tee_start.sh", "system/etc/tee/manifest.xml", "system/etc/vintf/manifest.xml",
                  "system/bin/keystore2", "system/bin/servicemanager"):
         check(name in files, f"{name} is in the ramdisk")
+    # Declared without a working service: TWRP would wait for it without an end.
+    check(not any("vintf/manifest/android.hardware.boot@" in f for f in files), "no boot control service is declared")
     for name in GONE:
         check(not any(f == name or f.startswith(name + "/") for f in files), f"{name} is left out")
 
