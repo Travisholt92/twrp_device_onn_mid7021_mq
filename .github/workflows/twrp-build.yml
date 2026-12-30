@@ -24,7 +24,10 @@ env:
   ALLOW_MISSING_DEPENDENCIES: "true"
   USE_CCACHE: "1"
   CCACHE_EXEC: /usr/bin/ccache
-  CCACHE_DIR: ${{ github.workspace }}/ccache
+  # Android's build may write only to the source folder, out and /tmp.
+  CCACHE_DIR: /tmp/ccache
+  # The date of the compiler changes with each download, so compare the file.
+  CCACHE_COMPILERCHECK: content
   CCACHE_MAXSIZE: 3G
 
 defaults:
@@ -87,7 +90,7 @@ jobs:
       - name: Restore the compiler cache
         uses: actions/cache/restore@v6
         with:
-          path: ccache
+          path: /tmp/ccache
           key: ccache-twrp-12.1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-twrp-12.1-
 
@@ -107,6 +110,8 @@ jobs:
 
       - name: Build
         run: |
+          # The build drops CCACHE_MAXSIZE, so store the limit in the cache itself.
+          ccache -M "$CCACHE_MAXSIZE"
           ccache -z
           cd twrp
           # envsetup.sh does not work with the strict shell options.
@@ -133,7 +138,7 @@ jobs:
         if: ${{ !cancelled() && hashFiles('build.log') != '' }}
         uses: actions/cache/save@v6
         with:
-          path: ccache
+          path: /tmp/ccache
           key: ccache-twrp-12.1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Check the image
