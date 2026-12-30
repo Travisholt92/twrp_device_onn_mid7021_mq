@@ -96,6 +96,11 @@ jobs:
           lunch twrp_mid7021_mq-eng
           mka -j"$(nproc)" bootimage
 
+      - name: Check boot image
+        run: |
+          python3 device-tree/tools/check_image.py \
+            twrp/out/target/product/mid7021_mq/boot.img device-tree
+
       - name: Upload boot image artifact
         uses: actions/upload-artifact@v4
         with:

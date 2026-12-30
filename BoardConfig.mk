@@ -21,6 +21,9 @@ AB_OTA_PARTITIONS += \
     vendor \
     vbmeta_system
 BOARD_USES_RECOVERY_AS_BOOT := true
+# One boot image for Android and TWRP: do not add twrpfastboot=1, so that init
+# follows the bootloader (androidboot.force_normal_boot=1 starts Android).
+TW_NO_FASTBOOT_BOOT := true
 
 # Architecture
 TARGET_ARCH := arm64
@@ -79,6 +82,23 @@ BOARD_MKBOOTIMG_ARGS += --dtb $(TARGET_PREBUILT_DTB)
 BOARD_INCLUDE_DTB_IN_BOOTIMG := 
 endif
 
+# The header also applies to Android, so keep the values of the system's boot
+# image. Later arguments win over the ones the build system adds. The 2099
+# patch level below must never get in here: Android could then upgrade its
+# keys and /data would no longer open with a normal boot image.
+BOARD_MKBOOTIMG_ARGS += --os_patch_level 2025-11
+BOARD_MKBOOTIMG_ARGS += --cmdline "$(BOARD_KERNEL_CMDLINE)"
+
+# Last step before the ramdisk is packed:
+# - /init is the first stage init of the system's boot image
+# - without magiskboot TWRP hides its options that install a ramdisk. They
+#   would rewrite the boot image of both slots.
+BOARD_RECOVERY_IMAGE_PREPARE = \
+    rm -f $(TARGET_RECOVERY_ROOT_OUT)/init $(TARGET_RECOVERY_ROOT_OUT)/system/bin/magiskboot \
+        $(TARGET_RECOVERY_ROOT_OUT)/ramdisk-files.txt $(TARGET_RECOVERY_ROOT_OUT)/ramdisk-files.sha256sum && \
+    cp $(DEVICE_PATH)/prebuilt/first_stage_init $(TARGET_RECOVERY_ROOT_OUT)/init && \
+    chmod 0755 $(TARGET_RECOVERY_ROOT_OUT)/init
+
 # Partitions
 BOARD_FLASH_BLOCK_SIZE := 131072 # (BOARD_KERNEL_PAGESIZE * 64)
 BOARD_BOOTIMAGE_PARTITION_SIZE := 33554432
@@ -136,6 +156,12 @@ TW_EXTRA_LANGUAGES := false
 # Size trims to fit the 32MiB boot partition (shave ~2MB compressed off ramdisk)
 TW_EXCLUDE_TWRPAPP := true
 TW_EXCLUDE_APEX := true
+TW_EXCLUDE_BASH := true
+TW_EXCLUDE_NANO := true
+TW_EXCLUDE_ZIP := true
+TW_EXCLUDE_TZDATA := true
+TW_EXCLUDE_LIBXML2 := true
+TW_NO_FLASH_CURRENT_TWRP := true
 # TW_EXCLUDE_ENCRYPTED_BACKUPS := true
 TW_SCREEN_BLANK_ON_BOOT := true
 TW_INPUT_BLACKLIST := "hbtp_vm"
