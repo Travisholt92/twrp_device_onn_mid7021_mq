@@ -95,7 +95,9 @@ BOARD_MKBOOTIMG_ARGS += --cmdline "$(BOARD_KERNEL_CMDLINE)"
 #   would rewrite the boot image of both slots.
 BOARD_RECOVERY_IMAGE_PREPARE = \
     rm -f $(TARGET_RECOVERY_ROOT_OUT)/init $(TARGET_RECOVERY_ROOT_OUT)/system/bin/magiskboot \
-        $(TARGET_RECOVERY_ROOT_OUT)/ramdisk-files.txt $(TARGET_RECOVERY_ROOT_OUT)/ramdisk-files.sha256sum && \
+        $(TARGET_RECOVERY_ROOT_OUT)/ramdisk-files.txt $(TARGET_RECOVERY_ROOT_OUT)/ramdisk-files.sha256sum \
+        $(TARGET_RECOVERY_ROOT_OUT)/system/bin/keystore_cli $(TARGET_RECOVERY_ROOT_OUT)/system/bin/keystore_cli_v2 && \
+    sed -i 's/^on late-init$$/on property:tee.done=*/' $(TARGET_RECOVERY_ROOT_OUT)/system/etc/init/keystore2.rc && \
     cp $(DEVICE_PATH)/prebuilt/first_stage_init $(TARGET_RECOVERY_ROOT_OUT)/init && \
     chmod 0755 $(TARGET_RECOVERY_ROOT_OUT)/init
 
@@ -182,3 +184,10 @@ TW_EXCLUDE_DEFAULT_USB_INIT := true
 # Debug
 TWRP_INCLUDE_LOGCAT := true
 TARGET_USES_LOGD := true
+
+# Decryption of /data (file based encryption v2 with metadata encryption).
+# recovery/root/system/bin/tee_start.sh starts the services it needs.
+TW_INCLUDE_CRYPTO := true
+TW_INCLUDE_CRYPTO_FBE := true
+TW_INCLUDE_FBE_METADATA_DECRYPT := true
+TW_USE_FSCRYPT_POLICY := 2

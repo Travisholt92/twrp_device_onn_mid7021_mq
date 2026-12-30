@@ -180,5 +180,6 @@ jobs:
             check.txt
             manifest.xml
             twrp/out/target/product/mid7021_mq/boot.img
+            twrp/out/target/product/mid7021_mq/ramdisk*.img
           if-no-files-found: ignore
           retention-days: 14

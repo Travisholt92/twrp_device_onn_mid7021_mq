@@ -66,11 +66,10 @@ on boot
     # Defining it again here caused "ignored duplicate definition of service
     # 'health-hal-2-1'"; the vendor binary path below was never present anyway.
 
-# Start decryption HALs once hwservicemanager is up
+# Start the security services of the installed Android for decryption.
+# The script sets tee.done, and keystore2 waits for that.
 on property:hwservicemanager.ready=true
-    start rpmb_svc
-    start vendor.keymaster-4-0-mtee
-    start vendor.gatekeeper-1-0
+    start tee_start
 
 # USB Gadget Triggers (ADB only — MTP disabled)
 on property:sys.usb.config=none && property:sys.usb.configfs=1
@@ -89,23 +88,11 @@ on property:sys.usb.ffs.ready=1 && property:sys.usb.config=adb && property:sys.u
 # MTP triggers removed (adb-only). sys.usb.config=mtp / mtp,adb are no longer bound
 # to any gadget function, so MTP cannot be enabled from recovery.
 
-# Decryption Services (MTEE + Gatekeeper + RPMB)
-service rpmb_svc /vendor/bin/rpmb_svc
-    class late_start
+# Trustonic TEE, keymaster and gatekeeper, copied from the vendor partition
+service tee_start /system/bin/sh /system/bin/tee_start.sh
     user root
-    group system drmrpc
+    group root
+    disabled
+    oneshot
+    namespace mnt
     seclabel u:r:recovery:s0
-
-service vendor.keymaster-4-0-mtee /vendor/bin/hw/android.hardware.keymaster@4.0-service.mtee
-    class early_hal
-    user system
-    group system drmrpc
-    seclabel u:r:recovery:s0
-
-service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
-    interface android.hardware.gatekeeper@1.0::IGatekeeper default
-    class hal
-    user system
-    group system
-    seclabel u:r:recovery:s0
-

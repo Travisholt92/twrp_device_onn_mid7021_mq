@@ -58,6 +58,11 @@ def main():
         check(name in files and files[name][1] == read(source), f"{name} is unchanged")
     for name in ("init", "system/bin/init", "system/bin/recovery", "first_stage_ramdisk/system/bin/snapuserd"):
         check(name in files and files[name][0] & 0o170100 == 0o100100, f"{name} is an executable file")
+    rc = files.get("system/etc/init/keystore2.rc", (0, b""))[1].decode()
+    check("on property:tee.done=*" in rc and "on late-init" not in rc, "keystore2 waits for tee_start")
+    for name in ("system/bin/tee_start.sh", "system/etc/tee/manifest.xml", "system/etc/vintf/manifest.xml",
+                 "system/bin/keystore2", "system/bin/servicemanager"):
+        check(name in files, f"{name} is in the ramdisk")
     for name in GONE:
         check(not any(f == name or f.startswith(name + "/") for f in files), f"{name} is left out")
 
