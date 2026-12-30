@@ -53,10 +53,10 @@ jobs:
             df -h "$GITHUB_WORKSPACE"
           fi
 
-      # The package mirror sometimes stalls without an error and apt then waits
-      # for a very long time. So stop it after a few minutes and try again.
+      # GitHub's own package mirror is sometimes very slow (0.2 MB/s) without an
+      # error. So stop it after two minutes and go on with Ubuntu's main mirror.
       - name: Install host packages
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: |
           packages=(
             bc bison ccache flex g++-multilib gcc-multilib lib32ncurses-dev lib32z1-dev
@@ -66,13 +66,15 @@ jobs:
             sudo DEBIAN_FRONTEND=noninteractive timeout -k 10 "$1" apt-get -q \
               -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 "${@:2}"
           }
+          limit=120
           for try in 1 2 3 4; do
-            if apt 120 update && apt 180 install -y --no-install-recommends --download-only "${packages[@]}"; then
+            if apt 120 update && apt "$limit" install -y --no-install-recommends --download-only "${packages[@]}"; then
               break
             fi
             if [ "$try" = 4 ]; then echo "::error::the package mirror does not answer"; exit 1; fi
-            echo "::warning::the package mirror stalled, try $try"
-            sleep 10
+            echo "::warning::the package mirror is too slow or down, try $try"
+            sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt || true
+            limit=300
           done
           # Everything is downloaded, this part does not need the network.
           apt 600 install -y --no-install-recommends "${packages[@]}"
