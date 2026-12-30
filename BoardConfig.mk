@@ -182,6 +182,11 @@ TW_INCLUDE_LIBRESETPROP := true
 # (parser.cpp logs "could not import file" and continues).
 TW_EXCLUDE_DEFAULT_USB_INIT := true
 
+# Recovery USB is adb-only. Without this, TWRP starts MTP once /data is decrypted
+# and sets sys.usb.config to "mtp,adb". No trigger handles that value here, so the
+# gadget stays unbound and adb is lost.
+TW_EXCLUDE_MTP := true
+
 # Debug
 TWRP_INCLUDE_LOGCAT := true
 TARGET_USES_LOGD := true
